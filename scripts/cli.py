@@ -15,6 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vos_config as vc  # noqa: E402
+import inbox  # noqa: E402
+import context  # noqa: E402
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 START, END = "<!-- venture-os:start -->", "<!-- venture-os:end -->"
@@ -80,6 +82,23 @@ def cmd_new(name: str, root: "Path | None") -> Path:
     return ctx
 
 
+def cmd_handoff(project: str, what: str, nxt: str, date: "str | None") -> None:
+    cfg = vc.load_config()
+    hq = require_hq(cfg)
+    if project not in cfg["projects"]:
+        known = ", ".join(sorted(cfg["projects"])) or "none yet"
+        raise UserError(f"Unknown project '{project}'. Known projects: {known}")
+    date = date or today()
+    what, nxt = inbox.clean(what), inbox.clean(nxt) or "none"
+    if not what:
+        raise UserError("Say what changed (--what).")
+    item = inbox.InboxItem(date, project, what, nxt)
+    entry = what if not item.waiting else f"{what} Next: {nxt}"
+    context.add_latest(hq / "projects" / project / "CONTEXT.md", date, entry)
+    inbox.append(hq, item)
+    print(f"Handoff saved: {inbox.format_line(item)}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="venture-os")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -88,6 +107,11 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("new")
     s.add_argument("name")
     s.add_argument("--root")
+    s = sub.add_parser("handoff")
+    s.add_argument("--project", required=True)
+    s.add_argument("--what", required=True)
+    s.add_argument("--next", required=True)
+    s.add_argument("--date")
     return p
 
 
@@ -98,6 +122,8 @@ def main(argv=None) -> int:
             cmd_init(Path(args.path))
         elif args.cmd == "new":
             cmd_new(args.name, Path(args.root) if args.root else None)
+        elif args.cmd == "handoff":
+            cmd_handoff(args.project, args.what, args.next, args.date)
     except UserError as e:
         print(str(e), file=sys.stderr)
         return 1
