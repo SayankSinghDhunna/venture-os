@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Venture OS command line. Called by the plugin's slash commands:
+
+  cli.py init [--path DIR]
+  cli.py new NAME [--root DIR]
+  cli.py handoff --project SLUG --what TEXT --next TEXT [--date YYYY-MM-DD]
+  cli.py refresh
+  cli.py done TEXT
+"""
+import argparse
+import datetime as dt
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vos_config as vc  # noqa: E402
+
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+START, END = "<!-- venture-os:start -->", "<!-- venture-os:end -->"
+
+
+class UserError(Exception):
+    pass
+
+
+def today() -> str:
+    return dt.date.today().isoformat()
+
+
+def slugify(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def require_hq(cfg: dict) -> Path:
+    hq = cfg.get("hq")
+    if not hq or not Path(hq).is_dir():
+        raise UserError("No Venture OS HQ yet. Run /venture-os:init in the folder you want as your HQ.")
+    return Path(hq)
+
+
+def cmd_init(path: Path) -> None:
+    path = path.resolve()
+    (path / "projects").mkdir(parents=True, exist_ok=True)
+    rules = (TEMPLATES / "CLAUDE.md").read_text()
+    claude_md = path / "CLAUDE.md"
+    if not claude_md.exists():
+        claude_md.write_text("# HQ\n\n" + rules)
+    elif START not in claude_md.read_text():
+        with claude_md.open("a") as f:
+            f.write("\n" + rules)
+    inbox = path / "inbox.md"
+    if not inbox.exists():
+        inbox.write_text((TEMPLATES / "inbox.md").read_text())
+    cfg = vc.load_config()
+    cfg["hq"] = str(path)
+    vc.save_config(cfg)
+    print(f"Venture OS HQ ready at {path}")
+    print("Next: /venture-os:new <project name> for each project.")
+
+
+def cmd_new(name: str, root: "Path | None") -> Path:
+    cfg = vc.load_config()
+    hq = require_hq(cfg)
+    slug = slugify(name)
+    if not slug:
+        raise UserError("Project name needs at least one letter or number.")
+    if slug in cfg["projects"] or (hq / "projects" / slug).exists():
+        raise UserError(f"A project called '{slug}' already exists.")
+    folder = hq / "projects" / slug
+    folder.mkdir(parents=True)
+    root_path = root.resolve() if root else folder
+    ctx = folder / "CONTEXT.md"
+    ctx.write_text((TEMPLATES / "CONTEXT.md").read_text()
+                   .replace("{name}", name.strip()).replace("{root}", str(root_path))
+                   .replace("{date}", today()))
+    cfg["projects"][slug] = {"name": name.strip(), "root": str(root_path)}
+    vc.save_config(cfg)
+    print(f"Added {name.strip()} ({slug}). Context file: {ctx}")
+    return ctx
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="venture-os")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("init")
+    s.add_argument("--path", default=".")
+    s = sub.add_parser("new")
+    s.add_argument("name")
+    s.add_argument("--root")
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.cmd == "init":
+            cmd_init(Path(args.path))
+        elif args.cmd == "new":
+            cmd_new(args.name, Path(args.root) if args.root else None)
+    except UserError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
