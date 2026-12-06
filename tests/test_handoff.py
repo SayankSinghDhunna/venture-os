@@ -56,7 +56,7 @@ class HandoffTest(TempHQTest):
         code, _, _ = run("handoff", "--project", "lumen-notes", "--what", "Added search · fast",
                          "--next", "Test it on phone", "--date", "2026-12-06")
         self.assertEqual(code, 0)
-        self.assertIn("- 2026-12-06: Added search - fast Next: Test it on phone", self.ctx.read_text())
+        self.assertIn("- 2026-12-06: Added search - fast. Next: Test it on phone", self.ctx.read_text())
         items = inbox.read(self.hq / "inbox.md")
         self.assertEqual(items[-1], inbox.InboxItem("2026-12-06", "lumen-notes", "Added search - fast",
                                                     "Test it on phone", False))

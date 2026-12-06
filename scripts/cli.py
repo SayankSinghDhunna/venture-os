@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vos_config as vc  # noqa: E402
 import inbox  # noqa: E402
 import context  # noqa: E402
+import dashboard  # noqa: E402
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 START, END = "<!-- venture-os:start -->", "<!-- venture-os:end -->"
@@ -93,10 +94,57 @@ def cmd_handoff(project: str, what: str, nxt: str, date: "str | None") -> None:
     if not what:
         raise UserError("Say what changed (--what).")
     item = inbox.InboxItem(date, project, what, nxt)
-    entry = what if not item.waiting else f"{what} Next: {nxt}"
+    entry = what if not item.waiting else f"{what.rstrip('.')}. Next: {nxt}"
     context.add_latest(hq / "projects" / project / "CONTEXT.md", date, entry)
     inbox.append(hq, item)
     print(f"Handoff saved: {inbox.format_line(item)}")
+
+
+def _split_inbox(path: Path):
+    """Header lines (kept) and item lines (moved) of inbox.md."""
+    head, items = [], []
+    for line in path.read_text().splitlines() if path.exists() else []:
+        (items if inbox.parse_line(line) else head).append(line)
+    return head, items
+
+
+def cmd_refresh() -> Path:
+    cfg = vc.load_config()
+    hq = require_hq(cfg)
+    head, items = _split_inbox(hq / "inbox.md")
+    if items:
+        archive = hq / "inbox-archive.md"
+        text = archive.read_text() if archive.exists() else "# Inbox archive\n\n"
+        if not text.endswith("\n"):
+            text += "\n"
+        archive.write_text(text + "\n".join(items) + "\n")
+        (hq / "inbox.md").write_text("\n".join(head).rstrip("\n") + "\n\n")
+    out = dashboard.build(hq, cfg)
+    print(f"Moved {len(items)} inbox line(s) to the archive. Dashboard: {out}")
+    return out
+
+
+def cmd_done(match: str) -> int:
+    cfg = vc.load_config()
+    hq = require_hq(cfg)
+    needle, count = match.strip().lower(), 0
+    for name in ("inbox-archive.md", "inbox.md"):
+        path = hq / name
+        if not path.exists() or not needle:
+            continue
+        lines = path.read_text().splitlines()
+        for n, line in enumerate(lines):
+            item = inbox.parse_line(line)
+            if item and item.waiting and needle in line.lower():
+                item.done = True
+                lines[n] = inbox.format_line(item)
+                count += 1
+        path.write_text("\n".join(lines) + "\n")
+    if not count:
+        raise UserError(f"no open item matches '{match}'.")
+    dashboard.build(hq, cfg)
+    print(f"Marked {count} item(s) done. Dashboard updated.")
+    return count
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -112,6 +160,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--what", required=True)
     s.add_argument("--next", required=True)
     s.add_argument("--date")
+    sub.add_parser("refresh")
+    s = sub.add_parser("done")
+    s.add_argument("match")
     return p
 
 
@@ -124,6 +175,10 @@ def main(argv=None) -> int:
             cmd_new(args.name, Path(args.root) if args.root else None)
         elif args.cmd == "handoff":
             cmd_handoff(args.project, args.what, args.next, args.date)
+        elif args.cmd == "refresh":
+            cmd_refresh()
+        elif args.cmd == "done":
+            cmd_done(args.match)
     except UserError as e:
         print(str(e), file=sys.stderr)
         return 1
