@@ -1,0 +1,10 @@
+{
+  "name": "venture-os",
+  "description": "Run many projects through many Claude chats without losing track: HQ folder, enforced handoffs, inbox and dashboard.",
+  "version": "0.1.0",
+  "author": { "name": "Sayank Singh Dhunna", "url": "https://github.com/sayank1207" },
+  "homepage": "https://github.com/sayank1207/venture-os",
+  "repository": "https://github.com/sayank1207/venture-os",
+  "license": "MIT",
+  "keywords": ["productivity", "founders", "handoff", "dashboard", "project-management"]
+}
