@@ -18,10 +18,11 @@ have to do yourself. Claude starts every new chat from zero.
 ## How it works
 
 - **Every project has a `CONTEXT.md`:** what it is, where things live, decisions, next steps, and a dated "Latest" log.
-  Every chat reads it first.
+- **Every chat starts where the last one stopped.** When a chat opens in a project folder, a start hook hands Claude
+  that project's `CONTEXT.md` and what is waiting on you. Open a chat in the HQ and it gets an overview of every project.
 - **Every finished task ends with a handoff:** one dated line in the project's "Latest" and one line in `inbox.md`:
   `2026-12-06 · lumen-notes · Login screen done · Try it on your phone`
-- **A Stop hook makes sure it happens.** If a chat changed files in a project and is about to stop without
+- **A stop hook makes sure it happens.** If a chat changed files in a project and is about to stop without
   a handoff, the hook asks Claude to write one first. It fires once and never blocks a chat on an error.
 - **The dashboard** (`dashboard.html`, one static file) shows what is waiting on you, every project's
   next steps, and recent handoffs. No server, no account, nothing leaves your machine.
@@ -49,7 +50,8 @@ Needs Python 3.9+ (already on macOS and most Linux machines). No other dependenc
 | `/venture-os:refresh` | Moves inbox lines to `inbox-archive.md` and rebuilds `dashboard.html` |
 | `/venture-os:done <words>` | Ticks off a "waiting on you" item |
 
-A typical day: open a chat in a project folder, work, and the chat ends with a handoff. In the morning,
+A typical day: open a chat in a project folder (Claude already knows where it stands), work, and the chat ends
+with a handoff. In the morning,
 run `/venture-os:refresh` in your HQ and open the dashboard.
 
 ## What's in your HQ
@@ -71,12 +73,23 @@ See [`examples/sample-hq`](examples/sample-hq) for a filled-in HQ with made-up p
 ## Develop
 
 ```
-python3 -m unittest discover -s tests      # 44 tests, standard library only
+python3 -m unittest discover -s tests      # 52 tests, standard library only
 python3 examples/make_sample.py            # rebuild the sample HQ
 claude --plugin-dir .                      # try your changes in Claude Code
 ```
 
+## What's inside
+
+| Part | Kind | What it does |
+|---|---|---|
+| `start` | hook + skill | Loads the project's context when a chat opens |
+| `handoff` | skill | Writes the "what changed / next for you" line when a task ends |
+| handoff check | hook | Stops Claude once if files changed and no handoff was written |
+| 5 commands | commands | `init`, `new`, `handoff`, `refresh`, `done` |
+
 ## Coming next
+
+- **0.2:** `brief` (a ready-to-paste starter for a new chat), `weekly-review` (what shipped, what's stuck), `status`.
 
 A team version: a shared dashboard for product teams, tasks from customer feedback, and every
 teammate's Claude sessions reporting progress back. Star or watch the repo to hear when it's out.
