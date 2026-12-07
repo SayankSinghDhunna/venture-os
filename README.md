@@ -34,7 +34,7 @@ This started as the setup I use to run 25+ projects with Claude Code: 296 handof
 In Claude Code:
 
 ```
-/plugin marketplace add sayank1207/venture-os
+/plugin marketplace add SayankSinghDhunna/venture-os
 /plugin install venture-os@venture-os
 ```
 
@@ -96,4 +96,4 @@ teammate's Claude sessions reporting progress back. Star or watch the repo to he
 
 ## License
 
-MIT. Made by [Sayank Singh Dhunna](https://github.com/sayank1207).
+MIT. Made by [Sayank Singh Dhunna](https://github.com/SayankSinghDhunna).

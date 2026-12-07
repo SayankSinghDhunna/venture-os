@@ -1,16 +1,16 @@
 {
   "name": "venture-os",
-  "owner": { "name": "Sayank Singh Dhunna", "url": "https://github.com/sayank1207" },
+  "owner": { "name": "Sayank Singh Dhunna", "url": "https://github.com/SayankSinghDhunna" },
   "metadata": { "description": "Marketplace hosting the Venture OS plugin." },
   "plugins": [
     {
       "name": "venture-os",
       "description": "Run many projects through many Claude chats without losing track: HQ folder, enforced handoffs, inbox and dashboard.",
       "version": "0.1.0",
-      "author": { "name": "Sayank Singh Dhunna", "url": "https://github.com/sayank1207" },
+      "author": { "name": "Sayank Singh Dhunna", "url": "https://github.com/SayankSinghDhunna" },
       "source": "./",
       "category": "productivity",
-      "homepage": "https://github.com/sayank1207/venture-os"
+      "homepage": "https://github.com/SayankSinghDhunna/venture-os"
     }
   ]
 }

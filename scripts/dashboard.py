@@ -87,7 +87,7 @@ def render(projects, waiting_items, recent, generated: str, names: "dict | None"
 <section id="waiting"><h2>Waiting on you</h2>{wait_html}</section>
 <section><h2>Projects</h2><div class="grid">{"".join(_card(p) for p in projects)}</div></section>
 <section><h2>Recent handoffs</h2><div class="scroll"><table><tbody>{recent_rows}</tbody></table></div></section>
-<footer>Made with Venture OS · github.com/sayank1207/venture-os</footer>
+<footer>Made with Venture OS · github.com/SayankSinghDhunna/venture-os</footer>
 </div></body></html>
 """
 
